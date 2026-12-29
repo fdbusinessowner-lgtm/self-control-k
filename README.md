@@ -1,6 +1,6 @@
 # Self Control K
 
-Self Control K is an on-device Android keyboard with English and Amharic layouts, configurable focus-word filtering, and vibration-only alerts. No accessibility service, audio assets, or external database is used.
+Self Control K is an on-device Android keyboard with English and Amharic layouts, configurable focus-word filtering, and vibration-only alerts. It includes a first-run introduction, keyboard setup guide, and a three-tab payment/settings/turn-off workspace. No accessibility service, audio assets, or external database is used.
 
 ## Build
 
@@ -14,9 +14,11 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. GitHub Action
 
 ## Setup
 
-Install the app, enable **Self Control K** in Android's input-method settings, then select it as the active keyboard. Activation is performed once using a transaction reference and requires an internet connection during verification. The keyboard's preferences and reference-use history are stored locally.
+Install the app, accept the first-run introduction, enable **Self Control K** in Android's input-method settings, then select it as the active keyboard. Device Admin registration is optional and can be removed in Android settings. Activation is performed once using a CBE FT transaction reference for 150 ETB and requires an internet connection during verification. The keyboard's preferences and reference-use history are stored locally.
 
-The current receipt verifier accepts only structured JSON responses from the configured HTTPS host paths containing an exact receiver, amount, and recent timestamp. The supplied host/path patterns are not documented receipt APIs; verification therefore fails closed unless the provider actually returns that data. Do not treat screenshot OCR as proof of payment.
+Receipt verification loads the CBE receipt in an offscreen JavaScript-enabled WebView, with an HTTPS fetch fallback, and checks the account/receiver, 150 ETB amount, and transaction time. Screenshots are only used for on-device reference OCR and are not proof of payment. The receipt host must return the actual receipt text for verification to succeed.
+
+The Turn Off tab requires a locally checked access key before showing controls; it does not intercept Android Settings or prevent users from managing or uninstalling the app.
 
 ## Privacy and permissions
 
