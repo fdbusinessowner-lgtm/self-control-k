@@ -308,7 +308,7 @@ class MainActivity : ComponentActivity() {
             content.addView(keyInput, matchWrap())
             val message = TextView(this).apply {
                 text = HtmlCompat.fromHtml(
-                    "Need help? Contact <a href=\"https://t.me\">@infulanceET</a>.",
+                    "Need help? Contact <a href=\"https://t.me/infulanceET\">@infulanceET</a>.",
                     HtmlCompat.FROM_HTML_MODE_COMPACT
                 )
                 setTextColor(MUTED)
