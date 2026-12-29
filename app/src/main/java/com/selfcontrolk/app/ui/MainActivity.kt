@@ -339,7 +339,7 @@ class MainActivity : ComponentActivity() {
             val manager = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
             val component = adminComponent()
             if (manager.isAdminActive(component)) manager.removeActiveAdmin(component)
-            startActivity(Intent(Settings.ACTION_DEVICE_ADMIN_SETTINGS))
+            startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
         })
         content.addView(secondaryButton("Change default keyboard") {
             (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
