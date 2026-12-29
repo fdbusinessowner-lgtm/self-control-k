@@ -10,6 +10,14 @@ class KeyboardPreferences(context: Context) {
         get() = preferences.getBoolean(KEY_ACTIVATED, false)
         set(value) = preferences.edit { putBoolean(KEY_ACTIVATED, value) }
 
+    var onboardingAccepted: Boolean
+        get() = preferences.getBoolean(KEY_ONBOARDING_ACCEPTED, false)
+        set(value) = preferences.edit { putBoolean(KEY_ONBOARDING_ACCEPTED, value) }
+
+    var setupContinued: Boolean
+        get() = preferences.getBoolean(KEY_SETUP_CONTINUED, false)
+        set(value) = preferences.edit { putBoolean(KEY_SETUP_CONTINUED, value) }
+
     var theme: Theme
         get() = Theme.entries.firstOrNull { it.name == preferences.getString(KEY_THEME, null) } ?: Theme.CHARCOAL
         set(value) = preferences.edit { putString(KEY_THEME, value.name) }
@@ -49,7 +57,8 @@ class KeyboardPreferences(context: Context) {
     enum class Theme(val background: Int, val key: Int, val accent: Int) {
         PURE_BLACK(0xFF000000.toInt(), 0xFF141414.toInt(), 0xFF1D7AFC.toInt()),
         CHARCOAL(0xFF121212.toInt(), 0xFF1F1F1F.toInt(), 0xFF2979FF.toInt()),
-        MIDNIGHT(0xFF0B192C.toInt(), 0xFF13263F.toInt(), 0xFF3B82F6.toInt())
+        MIDNIGHT(0xFF0B192C.toInt(), 0xFF13263F.toInt(), 0xFF3B82F6.toInt()),
+        OBSIDIAN(0xFF18181B.toInt(), 0xFF27272A.toInt(), 0xFF38BDF8.toInt())
     }
 
     enum class Height(val scale: Float) {
@@ -60,6 +69,8 @@ class KeyboardPreferences(context: Context) {
 
     private companion object {
         const val KEY_ACTIVATED = "activated"
+        const val KEY_ONBOARDING_ACCEPTED = "onboarding_accepted"
+        const val KEY_SETUP_CONTINUED = "setup_continued"
         const val KEY_THEME = "theme"
         const val KEY_HEIGHT = "height"
         const val KEY_BANKING_PACKAGES = "banking_packages"
