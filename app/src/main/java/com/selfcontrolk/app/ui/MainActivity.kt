@@ -152,15 +152,21 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
         })
 
-        content.addView(infoCard("B · Enable Device Admin", "Optional Android device-admin registration. You can deactivate it at any time using Android settings."))
+        content.addView(infoCard(
+            "B · Enable Device Admin",
+            "Android will show its system confirmation. If you activate it, Self Control K can request a screen lock. You can cancel or deactivate Device Admin later in Android settings; it does not prevent uninstalling the app or changing keyboards."
+        ))
         content.addView(statusBadge(if (deviceAdminEnabled()) "Enabled" else "Pending"))
-        content.addView(secondaryButton("Review device-admin request") {
+        content.addView(secondaryButton("Enable Device Admin") {
             val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
                 putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent())
-                putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Optional device-admin registration for Self Control K.")
+                putExtra(
+                    DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                    "Allow Self Control K to request Android to lock this device's screen. Activation is optional and can be canceled."
+                )
             }
             startActivity(intent)
-        })
+        }.apply { isEnabled = !deviceAdminEnabled() })
 
         content.addView(infoCard("C · Set as Default", "Choose Self Control K as your active keyboard."))
         content.addView(statusBadge(if (keyboardIsDefault()) "Enabled" else "Pending"))
