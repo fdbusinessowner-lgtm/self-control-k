@@ -13,7 +13,6 @@ import android.provider.Settings
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
-import android.text.method.LinkMovementMethod
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.InputMethodManager
@@ -26,7 +25,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.text.HtmlCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.mlkit.vision.common.InputImage
 import com.selfcontrolk.app.alerts.VibrationAlertController
@@ -50,6 +48,8 @@ class MainActivity : ComponentActivity() {
     private var wordsVisible = false
     private var filteringSandbox = false
     private var paymentMessage: String? = null
+    private var supportContactOpened = false
+    private var supportGuidanceReviewed = false
 
     private val galleryPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -345,30 +345,45 @@ class MainActivity : ComponentActivity() {
 
     private fun renderTurnOff(content: LinearLayout) {
         if (!turnOffUnlocked) {
-            content.addView(infoCard("Turn Off controls are protected", "Enter your private access key to show keyboard and device-admin controls."))
-            val keyInput = inputField("Access key", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD)
-            content.addView(keyInput, matchWrap())
-            val message = TextView(this).apply {
-                text = HtmlCompat.fromHtml(
-                    "Need help? Contact <a href=\"https://t.me/infulanceET\">@infulanceET</a>.",
-                    HtmlCompat.FROM_HTML_MODE_COMPACT
-                )
-                setTextColor(MUTED)
-                textSize = 14f
-                movementMethod = LinkMovementMethod.getInstance()
-                setLinkTextColor(PRIMARY)
-                setPadding(0, dp(12), 0, dp(12))
-            }
-            content.addView(message)
-            content.addView(primaryButton("Unlock Turn Off controls") {
-                if (keyInput.text.toString() == INTERNAL_MASTER_KEY) {
-                    turnOffUnlocked = true
-                    render()
-                } else {
-                    keyInput.text.clear()
-                    toast("Access key not accepted.")
+            content.addView(infoCard(
+                "Turn Off controls are protected",
+                "If you want help before changing these settings, contact @infulanceET on Telegram and review the guidance. The app cannot verify messages or advice."
+            ))
+            content.addView(secondaryButton("Message @infulanceET on Telegram") {
+                supportContactOpened = true
+                val telegram = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/infulanceET"))
+                try {
+                    startActivity(telegram)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me")))
                 }
             })
+            if (supportContactOpened && !supportGuidanceReviewed) {
+                content.addView(primaryButton("Continue after reviewing guidance") {
+                    supportGuidanceReviewed = true
+                    render()
+                })
+            }
+            if (supportGuidanceReviewed) {
+                content.addView(infoCard(
+                    "Unlock Turn Off controls",
+                    "Enter your private access key to open Android's keyboard and Device Admin settings."
+                ))
+                val keyInput = inputField(
+                    "Access key",
+                    InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                )
+                content.addView(keyInput, matchWrap())
+                content.addView(primaryButton("Unlock Turn Off controls") {
+                    if (keyInput.text.toString() == INTERNAL_MASTER_KEY) {
+                        turnOffUnlocked = true
+                        render()
+                    } else {
+                        keyInput.text.clear()
+                        toast("Access key not accepted.")
+                    }
+                })
+            }
             return
         }
         content.addView(text("Turn Off controls", 20f, Color.WHITE, bold = true))
