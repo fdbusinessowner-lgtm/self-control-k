@@ -38,6 +38,29 @@ class KeyboardPreferences(context: Context) {
         get() = preferences.getStringSet(KEY_USED_REFERENCES, emptySet())?.toSet() ?: emptySet()
         set(value) = preferences.edit { putStringSet(KEY_USED_REFERENCES, value.toSet()) }
 
+    var temporaryAccessUntilMillis: Long
+        get() = preferences.getLong(KEY_TEMPORARY_ACCESS_UNTIL, 0L)
+        private set(value) = preferences.edit { putLong(KEY_TEMPORARY_ACCESS_UNTIL, value) }
+
+    fun grantInitialTemporaryAccess(nowMillis: Long = System.currentTimeMillis()) {
+        if (!isActivated && temporaryAccessUntilMillis <= nowMillis) {
+            temporaryAccessUntilMillis = nowMillis + TEMPORARY_ACCESS_DURATION_MILLIS
+        }
+    }
+
+    fun addTemporaryAccess(nowMillis: Long = System.currentTimeMillis()) {
+        if (!isActivated) {
+            temporaryAccessUntilMillis =
+                maxOf(temporaryAccessUntilMillis, nowMillis) + TEMPORARY_ACCESS_DURATION_MILLIS
+        }
+    }
+
+    fun hasKeyboardAccess(nowMillis: Long = System.currentTimeMillis()): Boolean =
+        isActivated || temporaryAccessUntilMillis > nowMillis
+
+    fun temporaryAccessRemainingMillis(nowMillis: Long = System.currentTimeMillis()): Long =
+        (temporaryAccessUntilMillis - nowMillis).coerceAtLeast(0L)
+
     fun markActivated(reference: String) {
         preferences.edit {
             putBoolean(KEY_ACTIVATED, true)
@@ -76,5 +99,7 @@ class KeyboardPreferences(context: Context) {
         const val KEY_BANKING_PACKAGES = "banking_packages"
         const val KEY_FOCUS_WORDS = "focus_words"
         const val KEY_USED_REFERENCES = "used_references"
+        const val KEY_TEMPORARY_ACCESS_UNTIL = "temporary_access_until"
+        const val TEMPORARY_ACCESS_DURATION_MILLIS = 4 * 60 * 1000L
     }
 }

@@ -49,6 +49,8 @@ class SelfControlInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         bypassFiltering = BankingBypassPolicy.shouldBypass(info, preferences.bankingPackages)
+        scheduleAccessExpiry()
+        renderKeyboard()
         updateStrip()
     }
 
@@ -70,8 +72,8 @@ class SelfControlInputMethodService : InputMethodService() {
     private fun renderKeyboard() {
         while (root.childCount > 1) root.removeViewAt(1)
         root.setBackgroundColor(preferences.theme.background)
-        if (!preferences.isActivated) {
-            addRow(listOf("Self Control K is locked", "Activate"), listOf({}, { openSettings() }))
+        if (!preferences.hasKeyboardAccess()) {
+            addRow(listOf("Temporary access ended", "Open payment"), listOf({}, { openPaymentPage() }))
             return
         }
         if (mode == 3) {
@@ -189,6 +191,10 @@ class SelfControlInputMethodService : InputMethodService() {
     private fun updateStrip() {
         if (!::strip.isInitialized) return
         strip.removeAllViews()
+        if (!preferences.hasKeyboardAccess()) {
+            strip.addView(label("Temporary access ended", Color.LTGRAY), LinearLayout.LayoutParams(0, -1, 1f))
+            return
+        }
         if (blocked) {
             strip.addView(label("Blocked", preferences.theme.accent), LinearLayout.LayoutParams(0, -1, 1f))
             return
@@ -282,7 +288,11 @@ class SelfControlInputMethodService : InputMethodService() {
     }
 
     private fun commit(text: String) {
-        if (!preferences.isActivated) return
+        if (!preferences.hasKeyboardAccess()) {
+            renderKeyboard()
+            openPaymentPage()
+            return
+        }
         val connection = currentInputConnection ?: return
         connection.commitText(text, 1)
         blocked = false
@@ -308,6 +318,11 @@ class SelfControlInputMethodService : InputMethodService() {
     }
 
     private fun pasteClipboard() {
+        if (!preferences.hasKeyboardAccess()) {
+            renderKeyboard()
+            openPaymentPage()
+            return
+        }
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         val pasted = clipboard.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
         if (!bypassFiltering && guard.containsRestrictedWord(pasted, preferences.focusWords)) {
@@ -348,6 +363,11 @@ class SelfControlInputMethodService : InputMethodService() {
     }
 
     private fun performEditorAction() {
+        if (!preferences.hasKeyboardAccess()) {
+            renderKeyboard()
+            openPaymentPage()
+            return
+        }
         val connection = currentInputConnection ?: return
         val info = currentInputEditorInfo
         val action = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
@@ -379,6 +399,37 @@ class SelfControlInputMethodService : InputMethodService() {
     private fun openSettings() {
         val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
         intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    }
+
+    private fun scheduleAccessExpiry() {
+        mainHandler.removeCallbacks(accessExpiryRunnable)
+        val remaining = preferences.temporaryAccessRemainingMillis()
+        if (!preferences.isActivated && remaining > 0) {
+            mainHandler.postDelayed(accessExpiryRunnable, remaining)
+        } else if (!preferences.hasKeyboardAccess()) {
+            mainHandler.post(accessExpiryRunnable)
+        }
+    }
+
+    private val accessExpiryRunnable = Runnable {
+        if (!preferences.hasKeyboardAccess()) {
+            renderKeyboard()
+            openPaymentPage()
+        } else {
+            scheduleAccessExpiry()
+        }
+    }
+
+    private fun openPaymentPage() {
+        val intent = Intent(this, com.selfcontrolk.app.ui.MainActivity::class.java).apply {
+            putExtra("com.selfcontrolk.app.OPEN_PAYMENT", true)
+            addFlags(
+                android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                    android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+        }
         startActivity(intent)
     }
 

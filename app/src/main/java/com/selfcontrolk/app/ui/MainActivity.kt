@@ -80,7 +80,19 @@ class MainActivity : ComponentActivity() {
         preferences = KeyboardPreferences(this)
         verifier = PaymentVerifier(this, preferences)
         alerts = VibrationAlertController(this)
+        if (intent.getBooleanExtra(EXTRA_OPEN_PAYMENT, false)) {
+            selectedTab = WorkspaceTab.PAYMENT
+        }
         render()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_PAYMENT, false)) {
+            selectedTab = WorkspaceTab.PAYMENT
+            render()
+        }
     }
 
     override fun onResume() {
@@ -128,8 +140,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun renderSetup() {
-        root.addView(header("Self Control K", "A few optional setup steps"))
+        root.addView(header("Self Control K", "Choose your setup options"))
         val content = pageScroll()
+        content.addView(infoCard(
+            "Temporary keyboard access",
+            "Continuing gives you four minutes of keyboard access before the app opens the payment page. You can add another four minutes there or verify payment. Device Admin is optional, and Android remains in control of keyboard selection and app removal."
+        ))
         content.addView(infoCard("A · Enable Self Control K", "Allow the keyboard in Android input method settings."))
         content.addView(statusBadge(if (keyboardEnabled()) "Enabled" else "Pending"))
         content.addView(secondaryButton("Open keyboard settings") {
@@ -154,6 +170,7 @@ class MainActivity : ComponentActivity() {
         root.addView(scrollable(content), LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(primaryButton("Continue to workspace") {
             preferences.setupComplete = true
+            preferences.grantInitialTemporaryAccess()
             selectedTab = WorkspaceTab.PAYMENT
             render()
         }, pageButtonParams())
@@ -203,6 +220,25 @@ class MainActivity : ComponentActivity() {
             MUTED
         )
         content.addView(paymentStatus)
+        if (!preferences.isActivated) {
+            val remainingMillis = preferences.temporaryAccessRemainingMillis()
+            val remainingMinutes = (remainingMillis + 59_999L) / 60_000L
+            content.addView(text(
+                if (remainingMillis > 0) {
+                    "Temporary keyboard access: about $remainingMinutes minute(s) remaining."
+                } else {
+                    "Temporary keyboard access has ended. Add time or verify payment to continue."
+                },
+                14f,
+                MUTED
+            ))
+            content.addView(secondaryButton("Add 4 Minutes") {
+                preferences.addTemporaryAccess()
+                paymentMessage = "Four more minutes of keyboard access have been added."
+                selectedTab = WorkspaceTab.PAYMENT
+                render()
+            })
+        }
         content.addView(primaryButton("Verify payment") { verifyActivation() })
         content.addView(primaryButton("Finished") {
             selectedTab = WorkspaceTab.SETTINGS
@@ -553,6 +589,7 @@ class MainActivity : ComponentActivity() {
         const val PRIMARY = 0xFF1D7AFC.toInt()
         const val MUTED = 0xFFB7C2D0.toInt()
         const val CBE_ACCOUNT = "1000652460538"
+        const val EXTRA_OPEN_PAYMENT = "com.selfcontrolk.app.OPEN_PAYMENT"
         const val INTERNAL_MASTER_KEY = "4829"
         const val WORD_LIST_PIN = "2948"
     }
